@@ -1,16 +1,42 @@
-# CHasm: CHange to ASM
+# chasm-arm: ARM sibling project to CHasm
 
 <img src="img/chasm.svg" align="left" width="170" height="170">
 
-A small suite of Linux tools written entirely in **x86_64 assembly**.
-No libc. No toolkits. No dynamic linking. No runtime. Just NASM source,
-direct syscalls, the X11 wire protocol, and, since **frame**, DRM/KMS
-and evdev straight to the hardware.
+`chasm-arm` is an Apple Silicon / Darwin arm64 sibling project to
+[CHasm](https://github.com/isene/chasm/). CHasm is a small suite of
+Linux tools written entirely in **x86_64 assembly**; this repository
+keeps the same small-tool spirit while targeting the macOS arm64 ABI.
 
-Each tool is a single static ELF binary. None of them depend on each
-other or on anything else outside the kernel. The X server they talk to
-is in here too.
+The tools here are arm64 assembly that talks to the kernel through direct
+syscalls and calls no libc function. macOS does not run static binaries,
+so each one still links `libSystem` to be started, and imports nothing
+from it.
 
+<br clear="left"/>
+
+## The arm64 tools
+
+| Tool | Purpose |
+|------|---------|
+| `arm-echo`  | Print the arguments, separated by spaces |
+| `arm-cat`   | Copy stdin or files to stdout |
+| `arm-upper` | The same, with `a-z` uppercased |
+| `arm-lines` | Count newlines in stdin or files |
+
+```sh
+make            # builds into bin/
+make test
+make install    # into ~/.local/bin; override with PREFIX=
+```
+
+[`ARM.md`](ARM.md) has the source layout, conventions and measurements.
+
+Everything below, and every file not listed in `ARM.md`, is upstream
+CHasm for Linux/x86_64. On a Mac, its Docker image is the way to try it.
+
+## Upstream CHasm
+
+**Repo:** [github.com/isene/chasm](https://github.com/isene/chasm/)  
 **Landing page:** [isene.org/chasm](https://isene.org/chasm/)
 
 The reason for releasing these tools into the Public Domain is not that you
@@ -21,12 +47,10 @@ So instead of installing these and adopt your ways of working to these
 tools, you should rather: clone the repos, fire up Claude Code, prompt the
 changes you want and make the tools fit you.
 
-<br clear="left"/>
-
 ![CHasm desktop](img/screenshot.png)
 
-Every binary on this screen is x86_64 assembly: **tile** holds the
-layout, **strip** + the **asmites** (the per-segment programs in
+In the upstream CHasm desktop, every binary on this screen is x86_64
+assembly: **tile** holds the layout, **strip** + the **asmites** (the per-segment programs in
 [chasm-bits](https://github.com/isene/chasm-bits)) drive the status
 row, **glass** renders each pane (pseudo-transparency picks up the
 wallpaper), **bare** is the shell behind every prompt, and **show**

@@ -1,5 +1,12 @@
 # CHasm — group repo guidance
 
+> **This checkout is `chasm-arm`**, the Darwin/arm64 sibling of CHasm.
+> Its own code is `src/`, `scripts/`, `Makefile` and `ARM.md`; read
+> `ARM.md` before touching them, and put its rules ahead of the x86_64
+> and NASM rules below. The three design rules (cycles, speed, battery)
+> apply here too. Everything else in the repo is upstream's: leave it as
+> it is so `git merge origin/master` stays clean.
+
 This is the umbrella repo for the **CHasm** suite. The repo itself
 holds no code — it's a README + screenshot index pointing at the
 individual project repos. This `CLAUDE.md` exists so any new CC
