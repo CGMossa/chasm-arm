@@ -128,5 +128,22 @@ if [ "$BIN" = "$PWD/bin" ]; then
     fail "install/uninstall"
 fi
 
+# --- the upstream scripts behave on a Mac: chasm-keys under bash 3.2, and
+# chasm-install writes nothing
+mkdir "$T/home"
+cp config/tilerc "$T/home/.tilerc"
+echo 'key.paste = ctrl+p' >"$T/home/.glassrc"
+HOME="$T/home" /bin/bash ./chasm-keys --popup 2>&1 |
+  grep -E 'key\.(font_inc|paste|dim) ' | cut -f2,4 >"$T/got"
+printf '%s\t%s\n' alt+plus 'font size up' \
+  ctrl+p 'paste PRIMARY (same as Shift+Insert)' \
+  alt+d 'dim the window by half (any key lifts it)' >"$T/want"
+same "chasm-keys glass rows" "$T/want" "$T/got"
+checks=$((checks + 1))
+mkdir -p "$T/p/bin" "$T/h"              # like /usr/local/bin, already there
+./chasm-install --no-greeter --prefix "$T/p" --home "$T/h" >/dev/null 2>&1 </dev/null &&
+  fail "chasm-install ran on $(uname -sm)"
+[ -z "$(find "$T/p" "$T/h" ! -type d)" ] || fail "chasm-install wrote files"
+
 echo "$checks checks, $failures failed"
 [ "$failures" -eq 0 ]

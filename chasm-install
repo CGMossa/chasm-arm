@@ -42,6 +42,13 @@ while [ $# -gt 0 ]; do
     shift
 done
 
+# The suite is x86_64 Linux code. Stop before anything is fetched or written.
+if [ "$(uname -sm)" != "Linux x86_64" ]; then
+    echo "chasm-install: CHasm needs Linux on x86_64; this is $(uname -sm). Nothing installed." >&2
+    [ "$(uname -s)" = Darwin ] && echo "On Apple Silicon, 'make install' installs the arm64 tools." >&2
+    exit 1
+fi
+
 say(){ printf '\n\033[1m== %s\033[0m\n' "$*"; }
 note(){ printf '   %s\n' "$*"; }
 

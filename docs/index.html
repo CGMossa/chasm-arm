@@ -31,6 +31,7 @@
       </div>
       <div class="cta">
         <a href="#install" class="primary">Try it</a>
+        <a href="#arm64" class="secondary">On Apple Silicon</a>
         <a href="#stick" class="secondary">USB stick</a>
         <a href="#tools" class="secondary">Browse the tools</a>
         <a href="https://github.com/isene/chasm" class="secondary">GitHub</a>
@@ -49,6 +50,28 @@
         picks up the wallpaper). <strong>bare</strong> is the shell
         behind every prompt. <strong>show</strong> renders the
         syntax-highlighted source.
+      </p>
+    </div>
+  </section>
+
+  <section id="arm64" class="install">
+    <div class="container">
+      <h2>On Apple Silicon</h2>
+      <p class="section-intro">
+        <a href="https://github.com/CGMossa/chasm-arm" style="color:var(--rust-glow);">chasm-arm</a>
+        is a sibling project: four small tools in arm64 assembly for macOS.
+        <strong>arm-echo</strong> prints its arguments,
+        <strong>arm-cat</strong> copies files, <strong>arm-upper</strong>
+        uppercases them and <strong>arm-lines</strong> counts their lines.
+        They use direct syscalls and call no libc function.
+      </p>
+      <pre><span class="cmd">git clone https://github.com/CGMossa/chasm-arm</span>
+<span class="cmd">cd chasm-arm</span>
+<span class="cmd">make test</span>
+<span class="cmd">make install</span>   <span class="comment"># into ~/.local/bin</span></pre>
+      <p class="section-intro" style="margin-top:1.5rem;">
+        The rest of this page is the original CHasm desktop. It needs Linux
+        on an x86_64 machine and does not run natively on a Mac.
       </p>
     </div>
   </section>
@@ -483,7 +506,8 @@
       <p class="section-intro" style="margin-top:1.5rem;">
         Or try it in a browser tab, with nothing installed. Run this,
         then open <code>http://localhost:6080</code>. It is slower than
-        real hardware, and on a Mac, Mod4 is Cmd.
+        real hardware, and on a Mac, Mod4 is Cmd. The image is x86_64
+        only, so Apple Silicon has to emulate it.
       </p>
       <pre><span class="cmd">docker run --rm -p 127.0.0.1:6080:6080 ghcr.io/isene/chasm-try</span></pre>
       <p class="section-intro" style="margin-top:1.5rem;">

@@ -1,0 +1,23 @@
+name: arm64 tools
+
+# The arm64 tools use direct syscalls, which Apple does not promise to keep
+# stable, so run them on more than one macOS version.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: uname -srm && make test

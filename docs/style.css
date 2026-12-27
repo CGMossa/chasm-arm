@@ -9,7 +9,7 @@
   --bg-card: #1a1a2a;
   --fg: #e6e6ea;
   --fg-dim: #9aa0b0;
-  --fg-mute: #6a7080;
+  --fg-mute: #8d93a5;
   --cyan: #80dfff;
   --green: #4ade80;
   --yellow: #ffe9a8;
@@ -46,6 +46,12 @@ body::before {
   z-index: -1;
 }
 
+::selection { background: var(--rust-dark); color: white; }
+a:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+}
+
 .container {
   max-width: 1200px;
   margin: 0 auto;
@@ -63,17 +69,14 @@ body::before {
   height: 160px;
   margin: 0 auto 1.5rem;
   display: block;
-  filter: drop-shadow(0 0 40px rgba(247, 76, 0, 0.45));
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.5));
 }
 
 .hero h1 {
   font-size: clamp(2.5rem, 6vw, 4.5rem);
   font-weight: 800;
   letter-spacing: -0.02em;
-  background: linear-gradient(135deg, #ffe9a8 0%, var(--rust) 50%, var(--cyan) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--rust);
   margin-bottom: 0.5rem;
 }
 
@@ -118,7 +121,7 @@ body::before {
 }
 .cta a:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
 .cta .primary {
-  background: linear-gradient(135deg, var(--rust), var(--rust-dark));
+  background: var(--rust-dark);
   color: white;
 }
 .cta .secondary {
@@ -142,6 +145,8 @@ section .section-intro {
   max-width: 720px;
   margin-bottom: 2.5rem;
 }
+
+.section-intro a { color: var(--rust-glow); }
 
 /* Grid of tool cards */
 .grid {
@@ -193,7 +198,7 @@ section .section-intro {
 .card:hover {
   transform: translateY(-4px);
   border-color: var(--rust);
-  box-shadow: 0 20px 50px rgba(247, 76, 0, 0.2);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
 }
 .card::before {
   content: "";
@@ -305,8 +310,8 @@ section .section-intro {
 }
 .feature {
   background: var(--bg-card);
-  border-left: 3px solid var(--rust);
-  border-radius: 6px;
+  border: 1px solid #26263a;
+  border-radius: 14px;
   padding: 1.25rem;
 }
 .feature h3 {

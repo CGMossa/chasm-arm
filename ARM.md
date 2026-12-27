@@ -11,12 +11,19 @@ the port; everything else in the repo is upstream CHasm.
 | `src/arm_lines.S` | `arm-lines`: count newlines, with a total after two or more files |
 | `src/common.S`    | Syscall macros, output, input loop, error messages |
 | `scripts/test.sh` | The test suite |
+| `.github/workflows/arm64.yml` | Runs `make test` on arm64 macOS |
 | `Makefile`        | Build, test, install; refuses any host but Darwin arm64 |
 | `LICENSE`         | The Unlicense, as the README already stated |
 
-Two upstream files carry a small change: the workflows in
-`.github/workflows/` run only in `isene/chasm`, because they install from
-that repo and push its Docker image.
+Some upstream files carry a small change:
+
+- `install-test.yml` and `try-image.yml` in `.github/workflows/` run only
+  in `isene/chasm`, because they install from that repo and push its image.
+- `chasm-install` stops on anything but Linux x86_64. On a Mac it used to
+  put 35 programs for Linux in the target folder before it failed.
+- `chasm-keys` works with the bash 3.2 that macOS ships. It printed the
+  same key on every glass row.
+- `docs/` has an Apple Silicon section and a few contrast and style fixes.
 
 ## Build
 

@@ -32,7 +32,9 @@ make install    # into ~/.local/bin; override with PREFIX=
 [`ARM.md`](ARM.md) has the source layout, conventions and measurements.
 
 Everything below, and every file not listed in `ARM.md`, is upstream
-CHasm for Linux/x86_64. On a Mac, its Docker image is the way to try it.
+CHasm for Linux/x86_64. None of it
+runs natively on Apple Silicon, and `chasm-install` refuses to install there.
+The Docker image is x86_64 only, so Docker has to emulate it.
 
 ## Upstream CHasm
 

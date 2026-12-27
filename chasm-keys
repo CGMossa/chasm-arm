@@ -206,11 +206,11 @@ row "Ctrl+Alt+F1..F12"   "$f" "switch virtual terminal"
 
 # ── glass: the Alt realm ────────────────────────────────────────────────
 hdr "GLASS   ${D}(Alt realm; unbound Alt+keys pass through as Meta)${R}"
-declare -A g=(
-    [font_inc]=alt+plus [font_dec]=alt+minus [font_reset]=alt+underscore
-    [bg_cycle]=alt+b [opacity]=alt+t [paste]=alt+v [copy_screen]=alt+c
-    [dim]=alt+d
-)
+# One g_<name> variable per key, not an associative array: macOS ships
+# bash 3.2, which has none and printed one key on every row.
+g_font_inc=alt+plus; g_font_dec=alt+minus; g_font_reset=alt+underscore
+g_bg_cycle=alt+b; g_opacity=alt+t; g_paste=alt+v; g_copy_screen=alt+c
+g_dim=alt+d
 if [[ -r $HOME/.glassrc ]]; then
     while IFS= read -r line; do
         case $line in
@@ -220,20 +220,23 @@ if [[ -r $HOME/.glassrc ]]; then
                 v=${kv#*=}
                 v=${v#"${v%%[![:space:]]*}"}
                 v=${v%"${v##*[![:space:]]}"}
-                [[ -n ${g[$name]+x} ]] && g[$name]=$v
+                case $name in
+                    font_inc|font_dec|font_reset|bg_cycle|opacity|paste|copy_screen|dim)
+                        printf -v "g_$name" '%s' "$v" ;;
+                esac
                 ;;
         esac
     done < "$HOME/.glassrc"
 fi
 k="in ~/.glassrc"
-row "${g[font_inc]}"    "key.font_inc $k"   "font size up"
-row "${g[font_dec]}"    "key.font_dec $k"   "font size down"
-row "${g[font_reset]}"  "key.font_reset $k" "font size reset"
-row "${g[bg_cycle]}"    "key.bg_cycle $k"   "background colour cycle"
-row "${g[opacity]}"     "key.opacity $k"    "opacity cycle"
-row "${g[paste]}"       "key.paste $k"      "paste PRIMARY (same as Shift+Insert)"
-row "${g[copy_screen]}" "key.copy_screen $k" "copy all text in view to the clipboard"
-row "${g[dim]}"         "key.dim $k"        "dim the window by half (any key lifts it)"
+row "$g_font_inc"      "key.font_inc $k"   "font size up"
+row "$g_font_dec"      "key.font_dec $k"   "font size down"
+row "$g_font_reset"    "key.font_reset $k" "font size reset"
+row "$g_bg_cycle"      "key.bg_cycle $k"   "background colour cycle"
+row "$g_opacity"       "key.opacity $k"    "opacity cycle"
+row "$g_paste"         "key.paste $k"      "paste PRIMARY (same as Shift+Insert)"
+row "$g_copy_screen"   "key.copy_screen $k" "copy all text in view to the clipboard"
+row "$g_dim"           "key.dim $k"        "dim the window by half (any key lifts it)"
 g="built into glass"
 row "Ctrl+Shift+V"      "$g" "paste CLIPBOARD"
 row "Shift+Insert"      "$g" "paste PRIMARY"
