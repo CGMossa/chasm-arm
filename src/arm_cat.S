@@ -1,5 +1,6 @@
 // arm-cat: copy stdin or files to stdout.
 
+#define CHECK_SELF_COPY
 #include "common.S"
 
 .globl _main

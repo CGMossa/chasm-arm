@@ -1,5 +1,6 @@
 // arm-upper: copy stdin or files to stdout with a-z uppercased.
 
+#define CHECK_SELF_COPY
 #include "common.S"
 
 .globl _main

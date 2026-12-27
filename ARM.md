@@ -42,7 +42,13 @@ make uninstall
 - An input that can't be opened or read is named on stderr, the other
   inputs still run, and the exit status is 1. `arm-lines` prints no row
   for it.
-- A failed write to stdout is reported and ends the tool with status 1.
+- `arm-cat` and `arm-upper` skip any input that is the same regular file
+  as stdout, including stdin and hard links. They report the input, process
+  the remaining files and exit 1. This prevents a loop with `>>`. The shell
+  still truncates the file before the tool starts if you use `>`.
+- A write error returned by the kernel is reported and ends the tool with
+  status 1. If a pipe reader exits, the default `SIGPIPE` action terminates
+  the tool without a diagnostic.
 
 ## Conventions
 

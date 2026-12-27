@@ -86,6 +86,22 @@ run "upper two" 0 'ABAB' '' "$BIN/arm-upper" "$T/short" "$T/short"
 run "lines two" 0 "300000 $T/newlines\n0 $T/short\n300000 total\n" '' \
   "$BIN/arm-lines" "$T/newlines" "$T/short"
 
+# --- a copy must not consume its own output. Bound file growth even if
+# the guard regresses. The hard link must be skipped, not the next input.
+for t in cat upper; do
+  dst="$T/$t-dst"
+  printf seed >"$dst"
+  ln "$dst" "$dst-link" || exit 1
+  run "$t same stdin" 1 '' "arm-$t: stdin: input is also stdout\n" \
+    /bin/bash -c 'ulimit -f 4 || exit 2; exec "$0" <"$1" >>"$1"' "$BIN/arm-$t" "$dst"
+  run "$t same inode" 1 '' "arm-$t: $dst-link: input is also stdout\n" \
+    /bin/bash -c 'ulimit -f 4 || exit 2; exec "$0" "$1" "$2" >>"$3"' \
+    "$BIN/arm-$t" "$dst-link" "$T/short" "$dst"
+  if [ "$t" = cat ]; then printf seedab; else printf seedAB; fi >"$T/want"
+  same "$t skips only the matching input" "$T/want" "$dst"
+  run "$t same device" 0 '' '' /bin/bash -c 'exec "$0" </dev/null >/dev/null' "$BIN/arm-$t"
+done
+
 # --- every file is closed: 40 inputs under a limit of 20 open files
 printf '%0.sab' {1..40} >"$T/want"
 (ulimit -n 20; for _ in {1..40}; do set -- "$@" "$T/short"; done
@@ -123,9 +139,18 @@ done
 if [ "$BIN" = "$PWD/bin" ]; then
   checks=$((checks + 1))
   p="$T/a prefix"
-  { make -s install PREFIX="$p" && [ "$("$p/bin/arm-echo" ok)" = ok ] &&
-    make -s uninstall PREFIX="$p" && [ -z "$(ls "$p/bin")" ]; } >/dev/null ||
+  # Command-line overrides propagate through MAKEFLAGS. Pin both parts
+  # of the destination even when the caller supplied a real install path.
+  test_make() { make -s "$@" PREFIX="$p" BINDIR="$p/bin" DESTDIR=; }
+  { test_make install && [ "$("$p/bin/arm-echo" ok)" = ok ] &&
+    test_make uninstall && [ -z "$(ls "$p/bin")" ]; } >/dev/null ||
     fail "install/uninstall"
+
+  # The first removal fails, but later entries must still be removed.
+  checks=$((checks + 1))
+  mkdir "$p/bin/arm-echo" && : >"$p/bin/arm-lines" &&
+    ! test_make uninstall >/dev/null 2>&1 && [ ! -e "$p/bin/arm-lines" ] ||
+    fail "uninstall lost an earlier failure or stopped too soon"
 fi
 
 # --- the upstream scripts behave on a Mac: chasm-keys under bash 3.2, and

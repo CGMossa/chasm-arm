@@ -1,6 +1,6 @@
 // Shared by every tool. A tool defines _main and a `tool_name` string,
 // then calls in here. Two rules keep the error paths honest:
-//   - stdout goes through _write_out or _put_* + _flush. A failed write
+//   - stdout goes through _write_out or _put_* + _flush. A returned write error
 //     reports itself and exits 1, so no caller has to check.
 //   - input goes through _each_input, which names the file that failed.
 
@@ -12,6 +12,7 @@
 .equ SYS_WRITE, 4
 .equ SYS_OPEN, 5
 .equ SYS_CLOSE, 6
+.equ SYS_FSTAT64, 339
 
 .equ STDIN_FILENO, 0
 .equ STDOUT_FILENO, 1
@@ -87,9 +88,9 @@ _write_out:
         mov     x1, x0
         mov     x0, #STDOUT_FILENO
         bl      _write_all
-        cbnz    w0, 1f
+        cbnz    w0, Lwrite_error
         LEAVE
-1:
+Lwrite_error:
         LEA     x0, str_stdout
         LEA     x1, str_write_error
         bl      _warn
@@ -206,53 +207,103 @@ _read_block:
 .p2align 2
 _each_input:
         ENTER
-        mov     x20, x1
+        cmp     w0, #2
+        csel    x20, x1, xzr, ge        // argv cursor, or NULL for stdin
         mov     x21, x2
         mov     w22, #0
 
-        cmp     w0, #2
-        b.ge    1f
-        mov     x0, #STDIN_FILENO
-        mov     x1, #0
-        blr     x21
-        cbz     w0, 5f
-        LEA     x0, str_stdin
-        LEA     x1, str_read_error
-        bl      _warn
-        mov     w22, #1
-        b       5f
+#ifdef CHECK_SELF_COPY
+        // Only streaming copies can read back their own writes. Cache stdout
+        // once; pipes and terminals need no per-input stat. Darwin stat64:
+        // st_dev at 0, st_mode at 4, st_ino at 8, 144 bytes in all.
+        .equ ST_DEV, 0
+        .equ ST_MODE, 4
+        .equ ST_INO, 8
+        .equ S_IFMT, 0xf000
+        .equ S_IFREG, 0x8000
+        mov     x0, #STDOUT_FILENO
+        LEA     x24, stdout_stat
+        mov     x1, x24
+        SYSCALL SYS_FSTAT64
+        b.cs    Lwrite_error
+        ldrh    w9, [x24, #ST_MODE]
+        and     w9, w9, #S_IFMT
+        cmp     w9, #S_IFREG
+        csel    x24, x24, xzr, eq
+#endif
 
-1:                                      // argv is NULL-terminated
+        cbnz    x20, Lnext_input
+        mov     x19, #0                 // no path for stdin
+        mov     x23, #STDIN_FILENO
+        b       Lprocess_input
+
+Lnext_input:
         ldr     x19, [x20, #8]!
-        cbz     x19, 5f
+        cbz     x19, Linputs_done
         mov     x0, x19
         mov     x1, #O_RDONLY
         mov     x2, #0
         SYSCALL SYS_OPEN
-        b.cs    3f
-
+        b.cs    Lopen_error
         mov     x23, x0
+
+Lprocess_input:
+#ifdef CHECK_SELF_COPY
+        cbz     x24, Lcall_input
+        mov     x0, x23
+        LEA     x1, io_buf              // scratch until the first read
+        SYSCALL SYS_FSTAT64
+        b.cs    Lread_error
+        LEA     x9, io_buf
+        ldrh    w10, [x9, #ST_MODE]
+        and     w10, w10, #S_IFMT
+        cmp     w10, #S_IFREG
+        b.ne    Lcall_input
+        ldr     w10, [x9, #ST_DEV]
+        ldr     w11, [x24, #ST_DEV]
+        cmp     w10, w11
+        ldr     x10, [x9, #ST_INO]
+        ldr     x11, [x24, #ST_INO]
+        ccmp    x10, x11, #0, eq
+        b.ne    Lcall_input
+        LEA     x1, str_same_file
+        b       Linput_error
+Lcall_input:
+#endif
+        mov     x0, x23
         mov     x1, x19
         blr     x21
-        mov     w24, w0
-        mov     x0, x23
-        SYSCALL SYS_CLOSE
-        cbz     w24, 1b
+        cbz     w0, Lclose_input
+Lread_error:
         LEA     x1, str_read_error
-        b       4f
-3:
-        LEA     x1, str_cannot_open
-4:
+Linput_error:
         mov     x0, x19
+        cbnz    x0, 1f
+        LEA     x0, str_stdin
+1:
         bl      _warn
         mov     w22, #1
-        b       1b
-5:
+Lclose_input:
+        cbz     x20, Linputs_done       // leave stdin open
+        mov     x0, x23
+        SYSCALL SYS_CLOSE
+        b       Lnext_input
+Lopen_error:
+        mov     x0, x19
+        LEA     x1, str_cannot_open
+        bl      _warn
+        mov     w22, #1
+        b       Lnext_input
+Linputs_done:
         mov     w0, w22
         LEAVE
 
 // Strings live in __TEXT, so a tool with no other data needs no data page.
 .section __TEXT,__const
+#ifdef CHECK_SELF_COPY
+.zerofill __DATA,__bss,stdout_stat,144,3
+str_same_file:   .asciz "input is also stdout"
+#endif
 str_stdin:       .asciz "stdin"
 str_stdout:      .asciz "stdout"
 str_cannot_open: .asciz "cannot open"

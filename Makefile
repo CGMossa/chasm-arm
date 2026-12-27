@@ -35,7 +35,7 @@ install: all
 	install -m 755 $(BINARIES) "$(DESTDIR)$(BINDIR)"
 
 uninstall:
-	for t in $(TOOLS); do rm -f "$(DESTDIR)$(BINDIR)/$$t"; done
+	rm -f $(foreach t,$(TOOLS),"$(DESTDIR)$(BINDIR)/$(t)")
 
 clean:
 	rm -rf build bin
